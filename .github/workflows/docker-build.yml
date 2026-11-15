@@ -82,6 +82,11 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Отключаем provenance/sbom-аттестации: без них при неизменном
+          # контенте дайджест манифеста стабилен, и watchtower не
+          # пересоздаёт контейнер без реального обновления upstream.
+          provenance: false
+          sbom: false
           build-args:
             OPENCORE_VERSION=${{ steps.resolve.outputs.tag }}
           cache-from: type=gha
