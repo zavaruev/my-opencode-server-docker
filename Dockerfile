@@ -7,6 +7,9 @@
 ARG OPENCORE_VERSION=2.2.7
 FROM ghcr.io/anomalyco/opencode:${OPENCORE_VERSION}
 
+# ARG before FROM is only usable in FROM itself; re-declare it so the LABEL
+# below resolves (otherwise the version in the label is empty).
+ARG OPENCORE_VERSION
 LABEL org.opencontainers.image.description="OpenCode Server (auto-built from upstream ${OPENCORE_VERSION})"
 
 # Node.js нужен для локальных MCP-серверов, которые OpenCode запускает через npx
