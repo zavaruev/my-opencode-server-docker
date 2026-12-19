@@ -7,6 +7,8 @@ services:
     user: "${UID}:${GID}"
     group_add:
       - "${DOCKER_GID}"
+      # uucp — доступ к ttyACM*/ttyUSB* (ESP32 и др.) на Arch
+      - "986"
 
     # Рабочая директория перенесена в /workspace во избежание сбоев индексации каталога /home/node
     working_dir: /workspace
@@ -34,6 +36,19 @@ services:
     env_file:
       - .env
 
+    # Все USB-устройства хоста доступны контейнеру. Точки в /dev/bus/usb
+    # копируются при старте, а device_cgroup_rules разрешает доступ к любым
+    # новым узлам (hotplug). Узлы для новых устройств создаёт scripts/usb-sync.sh
+    # через udev-правило (см. AGENTS.md).
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - 'c 189:* rwm' # usb_device
+      - 'c 180:* rwm' # usb
+      - 'c 166:* rwm' # ttyACM
+      - 'c 188:* rwm' # ttyUSB
+      - 'c 4:* rwm'   # tty
+
     volumes:
       - ./.home:/home/node
       - ${WORKSPACE_DIR}:/workspace:rw
@@ -48,3 +63,37 @@ services:
       - "host.docker.internal:host-gateway"
     dns:
       - 192.168.22.1
+
+  # Отдельный контейнер с ESP-IDF v6.0.1 и тулчейном под esp32s3.
+  # Не смешивается с OpenCode-сервером: поднимается через --profile esp.
+  esp-idf:
+    build:
+      context: .
+      dockerfile: Dockerfile.esp-idf
+      args:
+        IDF_VERSION: "v6.0.1"
+    image: esp-idf-6.0.1-local
+    container_name: esp-idf
+    restart: unless-stopped
+    profiles: ["esp"]
+    stdin_open: true
+    tty: true
+    user: "${UID}:${GID}"
+    group_add:
+      - "986" # uucp — ttyACM*/ttyUSB*
+    working_dir: /project
+    environment:
+      - HOME=/tmp
+      - IDF_TARGET=esp32s3
+      - IDF_GIT_SAFE_DIR=/project
+    volumes:
+      - ${ESP_PROJECT_DIR:-/mnt/media/projects/esp32s3}:/project:rw
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - 'c 189:* rwm'
+      - 'c 180:* rwm'
+      - 'c 166:* rwm'
+      - 'c 188:* rwm'
+      - 'c 4:* rwm'
+    command: ["sleep", "infinity"]

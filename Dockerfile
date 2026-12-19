@@ -21,13 +21,18 @@ LABEL org.opencontainers.image.description="OpenCode Server (auto-built from ups
 # Перед bump-ом проверять на хосте: ./rtk --version && ./rtk rewrite "git status".
 ARG RTK_VERSION=1.1.0
 ARG RTK_SHA256=9454ad1b9489daa57ab0a9f4ebe2faaf4dc82b8a0f26c9e5135151abd7c9378d
-RUN apk add --no-cache nodejs npm curl \
+# esptool — прошивка ESP32 через проброшенный USB (ttyACM*). Готового пакета в
+# Alpine нет, ставим из PyPI; pyserial приходит как зависимость.
+ARG ESPTOOL_VERSION=5.6.0
+RUN apk add --no-cache nodejs npm curl python3 py3-pip \
  && curl -fsSL "https://github.com/rtk-ai/rtk/releases/download/v${RTK_VERSION}/rtk-x86_64-unknown-linux-musl.tar.gz" -o /tmp/rtk.tar.gz \
  && echo "${RTK_SHA256}  /tmp/rtk.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/rtk.tar.gz -C /usr/local/bin rtk \
  && chmod +x /usr/local/bin/rtk \
  && rm -f /tmp/rtk.tar.gz \
- && rtk --version
+ && pip install --break-system-packages --no-cache-dir "esptool==${ESPTOOL_VERSION}" \
+ && rtk --version \
+ && esptool version
 
 EXPOSE 4096
 
