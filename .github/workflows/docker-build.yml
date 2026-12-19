@@ -81,7 +81,12 @@ jobs:
           context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          # metadata-action перекрывает LABEL из Dockerfile (description берёт
+          # из описания GitHub-репозитория, а оно пустое), поэтому версия
+          # upstream задаётся здесь явно, последним значением.
+          labels: |
+            ${{ steps.meta.outputs.labels }}
+            org.opencontainers.image.description=OpenCode Server (auto-built from upstream ${{ steps.resolve.outputs.tag }})
           # Отключаем provenance/sbom-аттестации: без них при неизменном
           # контенте дайджест манифеста стабилен, и watchtower не
           # пересоздаёт контейнер без реального обновления upstream.
