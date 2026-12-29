@@ -37,6 +37,12 @@ RUN apk add --no-cache nodejs npm curl python3 py3-pip \
  && rtk --version \
  && esptool version
 
+# Базовый образ создаёт /tmp/opencode от root (755), а сервер работает под
+# uid 1000 и не может сделать mkdir /tmp/opencode/uploads при загрузке файла
+# (500 EACCES). Отдаём каталог пользователю контейнера.
+RUN mkdir -p /tmp/opencode/uploads \
+ && chown -R 1000:1000 /tmp/opencode
+
 EXPOSE 4096
 
 # The base image ships the compiled `opencode` binary in /usr/local/bin
